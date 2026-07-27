@@ -3,5 +3,11 @@ fastapi>=0.115.0
 uvicorn[standard]>=0.30.0
 pydantic>=2.0
 python-dotenv>=1.0
-# 注：AI 玩家由独立的 KiraAI 插件通过 WebSocket 接入，服务器本身不直接调用 LLM，
-# 因此服务器无需 dashscope/openai 依赖。仅当启用"内置 AI fallback"时才需要。
+
+# --- 可选：仅用于 server/bot_client.py（独立 LLM 多实例测试脚本，不依赖 KiraAI 框架）---
+websockets>=12.0
+openai>=1.30.0
+
+# 注：正式 AI 玩家走 KiraAI 插件（kira_plugin/），服务器本身不直接调用 LLM。
+# 只想跑服务器本身时，fastapi/uvicorn/pydantic/python-dotenv 四个即可；
+# 想跑 bot_client.py 直连 LLM 打一局，还需要 websockets 和 openai。

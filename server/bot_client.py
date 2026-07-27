@@ -26,9 +26,18 @@ import time
 import websockets
 from openai import AsyncOpenAI
 
-# 复用插件 prompts（单一真相源）
-_PLUGIN_DIR = os.path.join(os.path.dirname(__file__), "..", "KiraAI-main", "data", "plugins", "undercover_plugin")
-sys.path.insert(0, os.path.abspath(_PLUGIN_DIR))
+# 复用插件 prompts（单一真相源）。支持两种布局：
+#   1) 本仓库：  server/bot_client.py + kira_plugin/prompts.py   -> ../kira_plugin
+#   2) 旧开发树： server/bot_client.py + KiraAI-main/data/plugins/undercover_plugin/prompts.py
+_HERE = os.path.dirname(os.path.abspath(__file__))
+for _candidate in (
+    os.path.join(_HERE, "..", "kira_plugin"),
+    os.path.join(_HERE, "..", "KiraAI-main", "data", "plugins", "undercover_plugin"),
+):
+    _candidate = os.path.abspath(_candidate)
+    if os.path.isfile(os.path.join(_candidate, "prompts.py")):
+        sys.path.insert(0, _candidate)
+        break
 from prompts import build_speech_prompt, build_vote_prompt  # noqa: E402
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")

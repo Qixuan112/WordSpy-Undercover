@@ -42,7 +42,7 @@
     "default": 40,
     "min": 1,
     "hint": "Per-call LLM timeout; must be less than the game's speech/vote deadline (speech=60s, vote=50s). 框架/推理模型较慢，默认 40s 留余量。",
-    "locales": { "zh": { "name": "LLM 超时秒数", "hint": "单次 LLM 调用超时，须小于游戏发言(30s)/投票(20s)时限" } }
+    "locales": { "zh": { "name": "LLM 超时秒数", "hint": "单次 LLM 调用超时，须小于游戏发言(60s)/投票(50s)时限，默认 40s 为慢模型留余量" } }
   },
   "reconnect_interval": {
     "name": "Reconnect Interval (s)",

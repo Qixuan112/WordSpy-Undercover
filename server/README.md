@@ -1,28 +1,27 @@
 # 《词语卧底》顺序打字对战版 · 运行说明
 
-本目录为**游戏服务器**（基于 ai_wolf 架构改造），AI 玩家由独立的 KiraAI 插件接入。
-完整方案见 `../docs/词语卧底_项目方案_贴合版_V8.1.md`。
+本目录为**游戏服务器**（基于 ai_wolf 架构改造），AI 玩家由独立的 KiraAI 插件接入（见仓库根目录 `kira_plugin/`）。
 
 ## 目录结构
 
 ```
-Word_Spy/
-├── docs/                              # 方案文档（V8.1 贴合版）
+WordSpy-Undercover/
 ├── server/                            # ★ 游戏服务器（本目录）
 │   ├── undercover_server.py           # FastAPI + WS 业务主通道 + 匹配 + 游戏状态机 + 编排器
 │   ├── speech_controller.py           # 顺序发言控制器（轮转/敏感词/超时）
+│   ├── security.py                    # 限流 / 昵称校验 / 基础防护
 │   ├── word_pairs.json                # 词库（20 组近义词对）
+│   ├── bot_client.py                  # 独立 LLM 多实例测试脚本（不依赖 KiraAI）
+│   ├── e2e_test.py                    # 4 客户端集成测试
 │   ├── requirements.txt
 │   ├── static/index.html              # 人类前端（单文件原生 JS）
 │   └── README.md
-├── ai_wolf-main/                      # 原框架（参考，未直接修改）
-└── KiraAI-main/
-    └── data/plugins/undercover_plugin/  # ★ AI 玩家插件
-        ├── manifest.json
-        ├── schema.json
-        ├── main.py                    # UndercoverPlugin(BasePlugin)
-        ├── ws_client.py               # 游戏服务器 WS 客户端
-        └── prompts.py                 # 结构化 Prompt（人格注入）
+└── kira_plugin/                       # ★ AI 玩家 KiraAI 插件
+    ├── manifest.json
+    ├── schema.json
+    ├── main.py                        # UndercoverPlugin(BasePlugin)
+    ├── ws_client.py                   # 游戏服务器 WS 客户端
+    └── prompts.py                     # 结构化 Prompt（人格注入）
 ```
 
 ## 一、启动游戏服务器
@@ -53,10 +52,10 @@ uvicorn undercover_server:app --host 0.0.0.0 --port 18000 --workers 1
 2. **插件配置**：WebUI 插件页找到"词语卧底 AI 玩家"，填：
    - `server_url`：`ws://127.0.0.1:18000/ws`（指向游戏服务器）
    - `player_name`：AI 昵称（如 Kira-1）
-   - `llm_timeout`：12（须 < 发言 30s / 投票 20s）
+   - `llm_timeout`：40（须 < 发言 60s / 投票 50s；框架/推理模型较慢，默认 40s 留余量）
    - 其余可用默认（平民/卧底人格提示词已内置）
 
-3. **多 AI 实例**：复制 KiraAI 工程目录或用不同配置文件启动多个实例，每个实例加载本插件并填不同
+3. **多 AI 实例**：启动多个 KiraAI 实例（可用不同配置/工作目录），每个实例加载本插件并填不同
    `player_name`，即可模拟多 AI 混战。例如：
 
    ```bash

@@ -2,9 +2,9 @@
     "display_name": "Undercover AI Player",
     "plugin_id": "undercover-ai",
     "version": "1.0.0",
-    "author": "Word_Spy",
+    "author": "Word Spy contributors",
     "description": "AI player for the Undercover word game. Connects to the game server via WebSocket as an equal peer, generating speech and votes through the KiraAI LLM backend.",
-    "repo": null,
+    "repo": "https://github.com/Qixuan112/WordSpy-Undercover",
     "tags": ["game", "undercover"],
     "core_version": ">=2.28.0",
     "locales": {
