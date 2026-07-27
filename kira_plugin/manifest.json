@@ -1,0 +1,16 @@
+{
+    "display_name": "Undercover AI Player",
+    "plugin_id": "undercover-ai",
+    "version": "1.0.0",
+    "author": "Word_Spy",
+    "description": "AI player for the Undercover word game. Connects to the game server via WebSocket as an equal peer, generating speech and votes through the KiraAI LLM backend.",
+    "repo": null,
+    "tags": ["game", "undercover"],
+    "core_version": ">=2.28.0",
+    "locales": {
+        "zh": {
+            "display_name": "词语卧底 AI 玩家",
+            "description": "以平等平级身份接入词语卧底游戏服务器的 AI 玩家，通过 KiraAI 的 LLM 后端生成发言与投票。"
+        }
+    }
+}

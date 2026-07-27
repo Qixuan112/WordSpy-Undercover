@@ -1,0 +1,7 @@
+# 《词语卧底》游戏服务器依赖
+fastapi>=0.115.0
+uvicorn[standard]>=0.30.0
+pydantic>=2.0
+python-dotenv>=1.0
+# 注：AI 玩家由独立的 KiraAI 插件通过 WebSocket 接入，服务器本身不直接调用 LLM，
+# 因此服务器无需 dashscope/openai 依赖。仅当启用"内置 AI fallback"时才需要。

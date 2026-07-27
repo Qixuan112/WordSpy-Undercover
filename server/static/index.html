@@ -1,0 +1,1690 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>词语卧底</title>
+<style>
+  :root {
+    /* ── 基底 · 夜幕 ── */
+    --ink-0:      #060A10;   /* 暗角最深处 */
+    --bg:         #0A0F16;   /* 页面底色 */
+    --surface-1:  #101722;   /* 面板 panel */
+    --surface-2:  #151F2E;   /* 卡片（座位/成员/投票卡） */
+    --surface-3:  #1B2738;   /* 悬停抬升 / 词卡涂黑条 */
+    --well:       #0C1119;   /* 输入井 */
+
+    /* ── 线 ── */
+    --line-1:     #1E2A3A;   /* 发丝分隔线 / 默认边框 */
+    --line-2:     #2A3A50;   /* 强边框 / 虚线票据 / 环底 */
+
+    /* ── 文字 ── */
+    --text-hi:    #E8EEF5;
+    --text-mid:   #93A3B8;
+    --text-low:   #55657A;
+
+    /* ── 信号青 · 进行中/己方/行动 ── */
+    --signal:        #2CE0C4;
+    --signal-bright: #45EFD3;
+    --signal-dim:    #1A8F7E;
+    --signal-ink:    #062420;
+    --signal-tint:   rgba(44,224,196,0.07);
+    --signal-soft:   rgba(44,224,196,0.16);
+    --signal-line:   rgba(44,224,196,0.45);
+
+    /* ── 档案红 · 指认/淘汰/卧底/结案 ── */
+    --stamp:      #E5484D;
+    --stamp-hi:   #FF5A60;
+    --stamp-tint: rgba(229,72,77,0.08);
+    --stamp-soft: rgba(229,72,77,0.18);
+    --stamp-line: rgba(229,72,77,0.55);
+
+    /* ── 军衔铜 · 仅房主 ── */
+    --brass:      #C9A86A;
+    --brass-tint: rgba(201,168,106,0.08);
+
+    /* ── 旧别名（HTML 内联样式仍引用，保留勿删）── */
+    --primary:        var(--signal);
+    --primary-dark:   var(--signal-dim);
+    --success:        var(--signal);
+    --danger:         var(--stamp);
+    --accent:         var(--brass);
+    --accent-light:   var(--brass);
+    --text-primary:   var(--text-hi);
+    --text-secondary: var(--text-mid);
+    --divider:        var(--line-1);
+    --border:         var(--line-2);
+
+    /* ── 阴影与辉光 ── */
+    --shadow-1: inset 0 1px 0 rgba(232,238,245,0.03), 0 2px 8px rgba(0,0,0,0.35);
+    --shadow-2: inset 0 1px 0 rgba(232,238,245,0.04), 0 12px 32px rgba(0,0,0,0.5);
+    --shadow-modal: 0 32px 80px rgba(0,0,0,0.6);
+    --glow-signal:        0 0 0 1px var(--signal-line), 0 0 14px rgba(44,224,196,0.14);
+    --glow-signal-strong: 0 0 0 1px var(--signal),      0 0 26px rgba(44,224,196,0.30);
+    --glow-stamp:         0 0 0 1px var(--stamp-line),  0 0 18px rgba(229,72,77,0.20);
+
+    /* ── 圆角 ── */
+    --r-xs: 2px; --r-sm: 4px; --r-md: 6px; --r-lg: 8px; --r-xl: 10px;
+
+    /* ── 间距（4pt）── */
+    --s-1: 4px; --s-2: 8px; --s-3: 12px; --s-4: 16px;
+    --s-5: 24px; --s-6: 32px; --s-7: 48px;
+
+    /* ── 动效 ── */
+    --t-micro: 120ms;  --t-state: 200ms;  --t-panel: 320ms;  --t-drama: 600ms;
+    --ease-out:   cubic-bezier(0.22, 1, 0.36, 1);
+    --ease-std:   cubic-bezier(0.4, 0, 0.2, 1);
+    --ease-stamp: cubic-bezier(0.34, 1.56, 0.64, 1);
+
+    /* ── 字体栈 ── */
+    --font-ui: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC",
+               "Hiragino Sans GB", "Microsoft YaHei", "Helvetica Neue", sans-serif;
+    --font-mono: ui-monospace, "SF Mono", "Cascadia Mono", Consolas, Menlo,
+                 "Courier New", monospace;
+  }
+
+  * {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+  }
+
+  html { -webkit-text-size-adjust: 100%; }
+
+  body {
+    font-family: var(--font-ui);
+    background: var(--bg);
+    color: var(--text-hi);
+    line-height: 1.6;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  /* 探照灯 + 暗角 */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 0;
+    background:
+      radial-gradient(1100px 700px at 72% -120px, rgba(44,224,196,0.05), transparent 60%),
+      radial-gradient(140% 100% at 50% 50%, transparent 55%, var(--ink-0) 100%);
+  }
+
+  /* 胶片噪点（静态单层） */
+  body::after {
+    content: '';
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 0;
+    opacity: 0.35;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0.05 0'/%3E%3C/filter%3E%3Crect width='120' height='120' filter='url(%23n)'/%3E%3C/svg%3E");
+  }
+
+  ::selection { background: var(--signal-soft); }
+  ::placeholder { color: var(--text-low); }
+
+  :focus-visible { outline: 2px solid var(--signal-line); outline-offset: 2px; }
+
+  .hidden { display: none !important; }
+
+  #app {
+    position: relative;
+    z-index: 1;
+    max-width: 960px;
+    margin: 0 auto;
+    padding: 24px 16px;
+  }
+
+  /* 标题 · 卷宗封面 */
+  h1 {
+    font-size: 28px;
+    font-weight: 700;
+    letter-spacing: 0.35em;
+    text-indent: 0.35em;
+    color: var(--text-hi);
+    text-align: center;
+    margin-bottom: 28px;
+  }
+
+  h1::before {
+    content: '// CASE FILE · TOP SECRET //';
+    display: block;
+    font: 600 11px var(--font-mono);
+    letter-spacing: 0.3em;
+    text-indent: 0.3em;
+    color: var(--signal);
+    margin-bottom: 10px;
+  }
+
+  h1::after {
+    content: '';
+    display: block;
+    height: 1px;
+    max-width: 320px;
+    margin: 14px auto 0;
+    background: linear-gradient(90deg, transparent, var(--line-2), transparent);
+  }
+
+  h2 {
+    font: 600 13px var(--font-ui);
+    letter-spacing: 0.12em;
+    color: var(--text-mid);
+    border-bottom: 1px solid var(--line-1);
+    padding-bottom: 10px;
+    margin-bottom: 16px;
+  }
+
+  h2::before {
+    content: '';
+    display: inline-block;
+    width: 8px;
+    height: 8px;
+    background: var(--signal);
+    margin-right: 8px;
+  }
+
+  #vote-panel h2::before { background: var(--stamp); }
+
+  .panel {
+    background: var(--surface-1);
+    border: 1px solid var(--line-1);
+    border-radius: var(--r-lg);
+    padding: var(--s-5);
+    margin-bottom: var(--s-4);
+    box-shadow: var(--shadow-1);
+  }
+
+  /* ── 按钮 ── */
+  button {
+    background: var(--surface-2);
+    color: var(--text-hi);
+    border: 1px solid var(--line-2);
+    border-radius: var(--r-sm);
+    padding: 12px 20px;
+    font: 600 14px/1 var(--font-ui);
+    letter-spacing: 0.05em;
+    min-height: 44px;
+    cursor: pointer;
+    transition: all var(--t-micro) var(--ease-std);
+  }
+
+  button:active:not(:disabled) { transform: translateY(1px); }
+
+  #create-room-btn, #confirm-join-btn, #start-game-btn, #submit-speech, #replay-btn {
+    background: var(--signal);
+    color: var(--signal-ink);
+    border: none;
+    font-weight: 700;
+  }
+
+  button.btn-ghost {
+    background: transparent;
+    border: 1px solid var(--line-2);
+    color: var(--text-mid);
+  }
+
+  button.btn-danger {
+    background: transparent;
+    border: 1px solid var(--stamp-line);
+    color: var(--stamp);
+  }
+
+  button:disabled {
+    opacity: 0.4;
+    filter: grayscale(0.5);
+    cursor: not-allowed;
+    box-shadow: none;
+    transform: none;
+  }
+
+  @media (hover: hover) {
+    button:hover:not(:disabled) {
+      border-color: var(--signal-line);
+      color: var(--signal);
+      background: var(--surface-3);
+    }
+    button.btn-ghost:hover:not(:disabled) {
+      border-color: var(--signal-line);
+      color: var(--signal);
+      background: var(--signal-tint);
+    }
+    button.btn-danger:hover:not(:disabled) {
+      border-color: var(--stamp);
+      color: var(--stamp-hi);
+      background: var(--stamp-tint);
+    }
+    #create-room-btn:hover:not(:disabled), #confirm-join-btn:hover:not(:disabled),
+    #start-game-btn:hover:not(:disabled), #submit-speech:hover:not(:disabled),
+    #replay-btn:hover:not(:disabled) {
+      background: var(--signal-bright);
+      color: var(--signal-ink);
+      box-shadow: var(--glow-signal);
+    }
+  }
+
+  /* ── 输入井 ── */
+  input[type="text"],
+  textarea {
+    width: 100%;
+    background: var(--well);
+    border: 1px solid var(--line-2);
+    border-radius: var(--r-sm);
+    color: var(--text-hi);
+    padding: 13px 16px;
+    font-size: 16px;
+    font-family: inherit;
+    caret-color: var(--signal);
+    outline: none;
+    transition: border-color var(--t-micro) var(--ease-std), box-shadow var(--t-micro) var(--ease-std);
+  }
+
+  input[type="text"]:focus,
+  textarea:focus {
+    border-color: var(--signal);
+    box-shadow: 0 0 0 3px var(--signal-tint);
+  }
+
+  textarea {
+    min-height: 96px;
+    resize: vertical;
+    line-height: 1.7;
+  }
+
+  /* ── 大厅 ── */
+  .room-code-box {
+    background: var(--well);
+    border: 1px dashed var(--line-2);
+    border-radius: var(--r-sm);
+    padding: 12px 16px;
+  }
+
+  #room-code-display {
+    font: 700 32px/1.2 var(--font-mono);
+    font-variant-numeric: tabular-nums;
+    letter-spacing: 0.5em;
+    color: var(--signal);
+    text-shadow: 0 0 16px rgba(44,224,196,0.25);
+  }
+
+  .status-line {
+    font: 500 13px/1.6 var(--font-ui);
+    color: var(--text-mid);
+    background: var(--signal-tint);
+    border-left: 2px solid var(--signal-dim);
+    border-radius: 0 var(--r-sm) var(--r-sm) 0;
+    padding: 10px 14px;
+    margin-bottom: 12px;
+  }
+
+  #lobby-status:empty { display: none; }
+
+  /* 阶段状态行 · 终端光标 */
+  #phase-line::after {
+    content: '▌';
+    margin-left: 6px;
+    color: var(--signal);
+    animation: blink 1.1s steps(1) infinite;
+  }
+
+  @keyframes blink { 50% { opacity: 0; } }
+
+  .room-members {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+    gap: 12px;
+  }
+
+  .member-card {
+    background: var(--surface-2);
+    border: 1px solid var(--line-1);
+    border-radius: var(--r-md);
+    padding: 14px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .member-card .icon {
+    width: 40px;
+    height: 40px;
+    border-radius: var(--r-sm);
+    background: var(--surface-3);
+    border: 1px solid var(--line-2);
+    color: var(--signal);
+    font: 700 18px var(--font-mono);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+
+  .member-card .info { flex: 1; min-width: 0; }
+
+  .member-card .name {
+    font: 600 15px var(--font-ui);
+    color: var(--text-hi);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .member-card .role {
+    font-size: 11px;
+    color: var(--text-low);
+    margin-top: 2px;
+  }
+
+  .member-card.owner {
+    border-color: rgba(201,168,106,0.5);
+    background: var(--brass-tint);
+  }
+
+  .member-card.owner .icon {
+    border-color: rgba(201,168,106,0.5);
+    color: var(--brass);
+    background: transparent;
+  }
+
+  .member-card.owner .role { color: var(--brass); }
+
+  /* ── 座位 ──
+     伪元素分配（硬规则）：::before = voted 签 ｜ ::after = dead 章 ｜ speaking 取景框 = background
+     规则顺序：.me 在前，.speaking 在后（speaking 覆盖 me） */
+  .seats {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+    gap: 12px;
+  }
+
+  .seat {
+    position: relative;
+    background: var(--surface-2);
+    border: 1px solid var(--line-1);
+    border-radius: var(--r-md);
+    padding: 14px 10px;
+    text-align: center;
+    transition: transform var(--t-state) var(--ease-out), box-shadow var(--t-state) var(--ease-std),
+                border-color var(--t-state) var(--ease-std), background-color var(--t-state) var(--ease-std);
+  }
+
+  .seat .no {
+    font: 600 10px var(--font-mono);
+    font-variant-numeric: tabular-nums;
+    letter-spacing: 0.15em;
+    color: var(--text-low);
+    margin-bottom: 4px;
+  }
+
+  .seat .name {
+    font: 600 14px var(--font-ui);
+    color: var(--text-hi);
+  }
+
+  .seat .aibadge {
+    display: inline-block;
+    margin-top: 6px;
+    padding: 1px 6px;
+    border: 1px solid var(--line-2);
+    border-radius: var(--r-xs);
+    font: 600 9px var(--font-mono);
+    letter-spacing: 0.2em;
+    text-indent: 0.2em;
+    color: var(--text-low);
+  }
+
+  .seat.me {
+    box-shadow: inset 2px 0 0 var(--signal-dim);
+    background: linear-gradient(90deg, var(--signal-tint), var(--surface-2) 40%);
+  }
+
+  .seat.me .no { color: var(--signal-dim); }
+
+  .seat.speaking {
+    border-color: var(--signal);
+    background-color: var(--surface-3);
+    transform: translateY(-3px);
+    z-index: 1;
+    animation: lockon 2s var(--ease-std) infinite;
+    background-image:
+      linear-gradient(var(--signal), var(--signal)), linear-gradient(var(--signal), var(--signal)),
+      linear-gradient(var(--signal), var(--signal)), linear-gradient(var(--signal), var(--signal)),
+      linear-gradient(var(--signal), var(--signal)), linear-gradient(var(--signal), var(--signal)),
+      linear-gradient(var(--signal), var(--signal)), linear-gradient(var(--signal), var(--signal));
+    background-repeat: no-repeat;
+    background-size: 14px 1.5px, 1.5px 14px, 14px 1.5px, 1.5px 14px,
+                     14px 1.5px, 1.5px 14px, 14px 1.5px, 1.5px 14px;
+    background-position: 0 0, 0 0, 100% 0, 100% 0, 0 100%, 0 100%, 100% 100%, 100% 100%;
+  }
+
+  .seat.speaking .no { color: var(--signal); }
+
+  @keyframes lockon {
+    0%, 100% { box-shadow: var(--glow-signal); }
+    50%      { box-shadow: var(--glow-signal-strong); }
+  }
+
+  .seat.dead {
+    background: var(--surface-1);
+    border-color: var(--line-1);
+    opacity: 0.55;
+    filter: grayscale(0.7);
+  }
+
+  .seat.dead .name {
+    text-decoration: line-through;
+    color: var(--text-low);
+  }
+
+  .seat.dead::after {
+    content: '已淘汰';
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    transform: translate(-50%, -50%) rotate(-9deg);
+    font: 700 10px/1 var(--font-mono);
+    letter-spacing: 0.35em;
+    text-indent: 0.35em;
+    color: var(--stamp);
+    border: 1.5px solid var(--stamp-line);
+    border-radius: var(--r-xs);
+    padding: 4px 6px;
+    background: rgba(10,15,22,0.6);
+  }
+
+  .seat.voted::before {
+    content: '✓';
+    position: absolute;
+    top: -7px;
+    right: -6px;
+    font: 700 10px/1.4 var(--font-mono);
+    color: var(--signal-ink);
+    background: var(--signal);
+    padding: 2px 5px;
+    border-radius: var(--r-xs);
+  }
+
+  /* ── 词卡 · 涂黑的机密情报 ── */
+  .wordcard {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+    padding: 28px 24px 34px;
+    background: linear-gradient(180deg, #0D1320, #0B1018);
+    border: 1px solid var(--line-2);
+    border-radius: var(--r-md);
+    position: relative;
+    cursor: pointer;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-touch-callout: none;
+    touch-action: manipulation;
+  }
+
+  .wordcard::before {
+    content: 'TOP SECRET · EYES ONLY';
+    position: absolute;
+    top: 10px;
+    left: 12px;
+    font: 600 9px var(--font-mono);
+    letter-spacing: 0.25em;
+    color: var(--text-low);
+  }
+
+  .wordcard::after {
+    content: '▒ 按住解密 · HOLD TO DECRYPT';
+    position: absolute;
+    bottom: 10px;
+    font: 600 9px var(--font-mono);
+    letter-spacing: 0.2em;
+    color: var(--text-low);
+  }
+
+  @media (hover: none) {
+    .wordcard::after { color: var(--text-mid); }
+  }
+
+  .wordcard .label {
+    font: 700 11px/1 var(--font-mono);
+    letter-spacing: 0.3em;
+    text-indent: 0.3em;
+    color: var(--stamp);
+    border: 1.5px solid var(--stamp-line);
+    border-radius: var(--r-xs);
+    padding: 5px 8px;
+    transform: rotate(-4deg);
+  }
+
+  /* 涂黑态（退出解密＝立即涂黑，无延迟） */
+  .wordcard .word {
+    font: 800 34px/1.3 var(--font-ui);
+    letter-spacing: 0.3em;
+    color: transparent;
+    background: var(--surface-3);
+    box-shadow: inset 0 0 0 1px var(--line-2);
+    border-radius: 3px;
+    padding: 2px 14px;
+    transition: color var(--t-state) var(--ease-std), background-color var(--t-state) var(--ease-std),
+                box-shadow var(--t-state) var(--ease-std), letter-spacing 260ms var(--ease-out),
+                text-shadow var(--t-state) var(--ease-std);
+  }
+
+  /* 解密态（进入带 80ms 延迟，防滚动扫过误触） */
+  .wordcard:active .word {
+    color: var(--signal);
+    background: transparent;
+    box-shadow: none;
+    letter-spacing: 0.12em;
+    text-shadow: 0 0 22px rgba(44,224,196,0.35);
+    transition: color var(--t-state) var(--ease-std) 80ms, background-color var(--t-state) var(--ease-std) 80ms,
+                box-shadow var(--t-state) var(--ease-std) 80ms, letter-spacing 260ms var(--ease-out) 80ms,
+                text-shadow var(--t-state) var(--ease-std) 80ms;
+  }
+
+  @media (hover: hover) {
+    .wordcard:hover .word {
+      color: var(--signal);
+      background: transparent;
+      box-shadow: none;
+      letter-spacing: 0.12em;
+      text-shadow: 0 0 22px rgba(44,224,196,0.35);
+      transition: color var(--t-state) var(--ease-std) 80ms, background-color var(--t-state) var(--ease-std) 80ms,
+                  box-shadow var(--t-state) var(--ease-std) 80ms, letter-spacing 260ms var(--ease-out) 80ms,
+                  text-shadow var(--t-state) var(--ease-std) 80ms;
+    }
+  }
+
+  /* ── 发言历史 ── */
+  .history {
+    max-height: 380px;
+    overflow-y: auto;
+    scrollbar-width: thin;
+    scrollbar-color: var(--line-2) transparent;
+  }
+
+  .history::-webkit-scrollbar { width: 4px; }
+  .history::-webkit-scrollbar-track { background: transparent; }
+  .history::-webkit-scrollbar-thumb { background: var(--line-2); border-radius: 2px; }
+  .history::-webkit-scrollbar-thumb:hover { background: var(--signal-dim); }
+
+  .history .row {
+    padding: 10px 2px;
+    border-bottom: 1px solid var(--line-1);
+    font: 400 14px/1.7 var(--font-ui);
+    color: var(--text-hi);
+  }
+
+  .history .row:last-child { border-bottom: none; }
+
+  .history .row .who {
+    color: var(--signal);
+    font-weight: 600;
+    margin-right: 6px;
+  }
+
+  .history .row.timeout { opacity: 0.55; }
+  .history .row.timeout .who { color: var(--stamp); }
+
+  .history.frozen { opacity: 0.55; filter: saturate(0.6); }
+
+  .round-tag {
+    font: 600 10px var(--font-mono);
+    letter-spacing: 0.35em;
+    text-indent: 0.35em;
+    color: var(--text-low);
+    text-align: center;
+    margin: 18px 0 8px;
+  }
+
+  /* ── 发言输入区 ── */
+  .composer .bar,
+  .bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-top: 12px;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+
+  .count {
+    font: 600 12px var(--font-mono);
+    font-variant-numeric: tabular-nums;
+    color: var(--text-low);
+  }
+
+  .count.ok { color: var(--signal); }
+  .count.bad { color: var(--stamp); }
+
+  .waiter {
+    text-align: center;
+    font: 500 13px var(--font-ui);
+    letter-spacing: 0.1em;
+    color: var(--text-mid);
+    padding: 16px 0;
+    animation: waiterPulse 2s var(--ease-std) infinite;
+  }
+
+  @keyframes waiterPulse { 50% { opacity: 0.45; } }
+
+  /* 旁观模式下环居中 */
+  #speech-area > .ring-wrap {
+    display: flex;
+    justify-content: center;
+    width: 100%;
+    margin-top: 4px;
+  }
+
+  /* ── 倒计时环 ── */
+  .ring-wrap {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .ring { width: 40px; height: 40px; }
+
+  .ring circle { fill: none; stroke-width: 3; }
+
+  .ring .bg { stroke: var(--line-2); }
+
+  .ring .fg {
+    stroke: var(--signal);
+    filter: drop-shadow(0 0 3px rgba(44,224,196,0.6));
+    transition: stroke-dashoffset 0.2s linear;
+  }
+
+  .ring-wrap .num {
+    font: 700 13px var(--font-mono);
+    font-variant-numeric: tabular-nums;
+    color: var(--text-hi);
+  }
+
+  /* ── 投票 · 指认 ── */
+  .vote-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+    gap: 12px;
+  }
+
+  .vote-card {
+    background: var(--surface-2);
+    border: 1px solid var(--line-1);
+    border-radius: var(--r-md);
+    padding: 18px 12px;
+    text-align: center;
+    position: relative;
+    cursor: crosshair;
+    transition: all var(--t-micro) var(--ease-std);
+  }
+
+  .vote-card .no {
+    font: 600 10px var(--font-mono);
+    font-variant-numeric: tabular-nums;
+    letter-spacing: 0.15em;
+    color: var(--text-low);
+    margin-bottom: 6px;
+  }
+
+  .vote-card .name {
+    font: 600 14px var(--font-ui);
+    color: var(--text-hi);
+  }
+
+  @media (hover: hover) {
+    .vote-card:hover {
+      border-color: var(--stamp-line);
+      background: var(--stamp-tint);
+      transform: translateY(-2px);
+    }
+    .vote-card:hover .no { color: var(--stamp); }
+  }
+
+  .vote-card:active {
+    border-color: var(--stamp-line);
+    background: var(--stamp-tint);
+  }
+
+  .vote-card.voted {
+    border-color: var(--stamp);
+    background: var(--stamp-tint);
+    box-shadow: var(--glow-stamp);
+  }
+
+  .vote-card.voted::after {
+    content: '已指认';
+    position: absolute;
+    top: -8px;
+    right: -6px;
+    transform: rotate(6deg);
+    font: 700 9px var(--font-mono);
+    letter-spacing: 0.2em;
+    text-indent: 0.2em;
+    color: var(--stamp);
+    background: #12161F;
+    border: 1px solid var(--stamp);
+    border-radius: var(--r-xs);
+    padding: 2px 6px;
+  }
+
+  .vote-card.locked { opacity: 0.45; pointer-events: none; }
+
+  .vote-card.disabled { opacity: 0.25; border-style: dashed; pointer-events: none; }
+
+  /* 契约补丁：投票后所选卡不被 .locked 压暗 */
+  .vote-card.voted.locked { opacity: 1; filter: none; }
+
+  .tally {
+    font: 500 12px var(--font-mono);
+    font-variant-numeric: tabular-nums;
+    color: var(--text-low);
+    border-top: 1px dashed var(--line-2);
+    padding-top: 8px;
+    margin-top: 10px;
+  }
+
+  #vote-panel .status-line {
+    border-left-color: var(--stamp);
+    background: var(--stamp-tint);
+  }
+
+  /* ── 终局 · 结案时刻 ── */
+  .modal {
+    position: fixed;
+    inset: 0;
+    background: rgba(4,7,11,0.82);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 999;
+  }
+
+  @supports (backdrop-filter: blur(6px)) {
+    .modal {
+      background: rgba(4,7,11,0.7);
+      backdrop-filter: blur(6px);
+    }
+  }
+
+  .modal .box {
+    background: var(--surface-1);
+    border: 1px solid var(--line-2);
+    border-radius: var(--r-xl);
+    padding: 32px 28px;
+    max-width: 560px;
+    width: 92%;
+    max-height: 85vh;
+    overflow-y: auto;
+    box-shadow: var(--shadow-modal);
+    animation: dossierOpen 480ms var(--ease-out) both;
+  }
+
+  @keyframes dossierOpen {
+    from { opacity: 0; transform: translateY(28px) scale(0.96); }
+  }
+
+  .box > h2 {
+    text-align: center;
+    font: 600 12px var(--font-mono);
+    letter-spacing: 0.4em;
+    text-indent: 0.4em;
+    color: var(--text-low);
+    border-bottom: 1px dashed var(--line-2);
+    padding-bottom: 12px;
+  }
+
+  .box > h2::before, .reveal h2::before { content: none; }
+
+  .winner {
+    width: fit-content;
+    margin: 20px auto 8px;
+    padding: 10px 28px;
+    font: 800 40px/1.2 var(--font-ui);
+    letter-spacing: 0.12em;
+    text-indent: 0.12em;
+    text-align: center;
+    transform: rotate(-2deg);
+    border: 2px solid currentColor;
+    border-radius: var(--r-xs);
+    box-shadow: inset 0 0 0 3px var(--surface-1), inset 0 0 0 4.5px currentColor;
+    animation: stampIn var(--t-drama) var(--ease-stamp) 150ms both;
+  }
+
+  @keyframes stampIn {
+    from { opacity: 0; transform: rotate(-14deg) scale(2.2); }
+    55%  { opacity: 1; }
+    to   { transform: rotate(-2deg) scale(1); }
+  }
+
+  .winner.civilians { color: var(--signal); text-shadow: 0 0 28px rgba(44,224,196,0.4); }
+  .winner.undercover { color: var(--stamp-hi); text-shadow: 0 0 28px rgba(229,72,77,0.4); }
+
+  .reveal { margin-top: 20px; }
+
+  .reveal h2 {
+    font: 600 12px var(--font-mono);
+    letter-spacing: 0.3em;
+    color: var(--text-low);
+    border-bottom: 1px solid var(--line-1);
+    padding-bottom: 8px;
+    margin-bottom: 4px;
+  }
+
+  .reveal .r {
+    padding: 10px 2px;
+    border-bottom: 1px solid var(--line-1);
+    font-size: 14px;
+    color: var(--text-mid);
+    opacity: 0;
+    animation: rIn 360ms var(--ease-out) both;
+  }
+
+  .reveal .r:last-child { border-bottom: none; }
+
+  @keyframes rIn {
+    from { opacity: 0; transform: translateY(8px); }
+  }
+
+  /* 身份逐行错峰解密 */
+  .reveal .r:nth-child(2)  { animation-delay: 500ms; }
+  .reveal .r:nth-child(3)  { animation-delay: 590ms; }
+  .reveal .r:nth-child(4)  { animation-delay: 680ms; }
+  .reveal .r:nth-child(5)  { animation-delay: 770ms; }
+  .reveal .r:nth-child(6)  { animation-delay: 860ms; }
+  .reveal .r:nth-child(7)  { animation-delay: 950ms; }
+  .reveal .r:nth-child(8)  { animation-delay: 1040ms; }
+  .reveal .r:nth-child(9)  { animation-delay: 1130ms; }
+  .reveal .r:nth-child(10) { animation-delay: 1220ms; }
+  .reveal .r:nth-child(n+11) { animation-delay: 1220ms; }
+
+  .reveal .r > span { color: var(--text-hi); }
+  .reveal .r > span.uc { color: var(--stamp-hi); font-weight: 700; }
+  .reveal .uc { color: var(--stamp-hi); font-weight: 700; }
+
+  /* ── Toast · 电报弹条 ── */
+  .toast {
+    position: fixed;
+    left: 50%;
+    bottom: calc(24px + env(safe-area-inset-bottom));
+    transform: translate(-50%, 12px);
+    z-index: 1000;
+    background: #0E141D;
+    border: 1px solid var(--line-2);
+    border-left: 3px solid var(--signal);
+    color: var(--text-hi);
+    font: 600 13px/1.5 var(--font-ui);
+    padding: 12px 18px;
+    border-radius: var(--r-sm);
+    box-shadow: var(--shadow-2);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity var(--t-state) var(--ease-out), transform var(--t-state) var(--ease-out);
+  }
+
+  .toast.show {
+    opacity: 1;
+    transform: translate(-50%, 0);
+  }
+
+  /* ── 动效纪律 ── */
+  @keyframes fadeIn { from { opacity: 0; } }
+
+  @media (prefers-reduced-motion: reduce) {
+    .seat.speaking, #phase-line::after, .waiter { animation: none; }
+    .seat.speaking { box-shadow: var(--glow-signal); }
+    .modal .box { animation: fadeIn 200ms var(--ease-std) both; }
+    .winner { animation: fadeIn 200ms var(--ease-std) both; }
+    .reveal .r { animation: fadeIn 200ms var(--ease-std) both !important; animation-delay: 0s !important; }
+  }
+
+  /* ── 响应式 ── */
+  @media (max-width: 768px) {
+    #app { padding: 16px 12px; }
+
+    .panel { padding: 16px 14px; border-radius: var(--r-md); }
+
+    h1 { font-size: 22px; letter-spacing: 0.25em; text-indent: 0.25em; }
+
+    .seats {
+      grid-template-columns: repeat(auto-fill, minmax(92px, 1fr));
+      gap: 8px;
+    }
+
+    .seat { padding: 10px 6px; }
+
+    .seat.speaking {
+      transform: translateY(-2px);
+      animation-name: lockon-sm;
+      background-size: 10px 1.5px, 1.5px 10px, 10px 1.5px, 1.5px 10px,
+                       10px 1.5px, 1.5px 10px, 10px 1.5px, 1.5px 10px;
+    }
+
+    .wordcard { padding: 22px 16px 28px; }
+    .wordcard .word { font-size: 26px; }
+
+    #submit-speech { width: 100%; min-height: 48px; }
+
+    .vote-grid { grid-template-columns: repeat(auto-fill, minmax(100px, 1fr)); }
+    .vote-card { min-height: 64px; }
+
+    .history { max-height: 300px; }
+
+    .ring { width: 36px; height: 36px; }
+
+    .room-members { grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); }
+
+    .modal .box { width: 92%; padding: 22px 18px; }
+    .winner { font-size: 30px; padding: 8px 18px; }
+
+    .toast {
+      bottom: calc(16px + env(safe-area-inset-bottom));
+      max-width: 92vw;
+    }
+  }
+
+  @keyframes lockon-sm {
+    0%, 100% { box-shadow: 0 0 0 1px var(--signal-line), 0 0 7px rgba(44,224,196,0.14); }
+    50%      { box-shadow: 0 0 0 1px var(--signal), 0 0 13px rgba(44,224,196,0.30); }
+  }
+
+  @media (max-width: 420px) {
+    .seats { grid-template-columns: repeat(3, 1fr); gap: 8px; }
+    .vote-grid { grid-template-columns: repeat(3, 1fr); gap: 8px; }
+    .seat .name { font-size: 13px; }
+    body::after { display: none; }
+  }
+</style>
+</head>
+<body>
+<div id="app">
+  <h1>🎭 词语卧底</h1>
+
+  <!-- 大厅 -->
+  <div id="lobby" class="panel">
+    <h2>游戏大厅</h2>
+
+    <div style="margin-bottom: 20px;">
+      <input id="name-input" type="text" placeholder="输入你的昵称" maxlength="12" style="margin-bottom: 12px;" />
+    </div>
+
+    <div style="display: flex; gap: 12px; margin-bottom: 20px;">
+      <button id="create-room-btn" style="flex: 1;">🏠 开房间</button>
+      <button id="join-room-btn" style="flex: 1;" class="btn-ghost">🚪 加入房间</button>
+    </div>
+
+    <div id="room-code-section" class="hidden" style="margin-bottom: 16px;">
+      <input id="room-code-input" type="text" placeholder="输入房间号（4位数字）" maxlength="4" style="margin-bottom: 12px;" />
+      <button id="confirm-join-btn" style="width: 100%;">确认加入</button>
+    </div>
+
+    <div id="lobby-status" class="status-line" style="margin-top:10px;"></div>
+
+    <!-- 房间信息和操作区 -->
+    <div id="room-info-section" class="hidden" style="margin-top: 16px;">
+      <div style="display: flex; gap: 8px; align-items: center; margin-bottom: 12px;">
+        <div style="flex: 1; background: #fff3e0; padding: 12px; border-radius: 6px; border-left: 3px solid var(--primary);">
+          <div style="font-size: 12px; color: var(--text-secondary); margin-bottom: 4px;">房间号</div>
+          <div style="font-size: 24px; font-weight: 700; color: var(--primary); letter-spacing: 2px;" id="room-code-display">----</div>
+        </div>
+        <button id="copy-room-code-btn" style="padding: 12px 16px;" title="复制房间号">📋 复制</button>
+        <button id="copy-link-btn" style="padding: 12px 16px;" title="复制分享链接">🔗 链接</button>
+      </div>
+
+      <!-- 房主控制按钮 -->
+      <div id="owner-controls" class="hidden" style="margin-top: 12px;">
+        <button id="start-game-btn" style="width: 100%; background: var(--success);" title="至少需要3人">🚀 立即开始游戏</button>
+      </div>
+    </div>
+
+    <!-- 房间成员列表 -->
+    <div id="room-members-section" class="hidden" style="margin-top: 20px;">
+      <h2>房间成员</h2>
+      <div id="room-members" class="room-members"></div>
+    </div>
+  </div>
+
+  <!-- 游戏主界面 -->
+  <div id="game" class="hidden">
+    <div class="panel">
+      <div class="status-line" id="phase-line"></div>
+      <div class="seats" id="seats"></div>
+    </div>
+
+    <div class="panel">
+      <div class="wordcard" id="wordcard">
+        <span class="label">你的词：</span><span class="word" id="my-word">—</span>
+      </div>
+    </div>
+
+    <div class="panel">
+      <h2>发言记录</h2>
+      <div class="history" id="history"></div>
+    </div>
+
+    <div class="panel" id="speech-panel">
+      <h2>发言</h2>
+      <div id="speech-area"></div>
+    </div>
+
+    <div class="panel hidden" id="vote-panel">
+      <h2 id="vote-title">投票</h2>
+      <div class="vote-grid" id="vote-grid"></div>
+      <div class="status-line" id="vote-status"></div>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<div class="modal hidden" id="over-modal">
+  <div class="box">
+    <h2>游戏结束</h2>
+    <div class="winner" id="winner-text"></div>
+    <div class="reveal" id="reveal"></div>
+    <div style="margin-top:16px; text-align:right;">
+      <button id="replay-btn">再来一局</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const WS_URL = (location.protocol === 'https:' ? 'wss' : 'ws') + '://' + location.host + '/ws';
+const MIN_CHARS = 10, MAX_CHARS = 40;
+
+let ws = null;
+let mySeat = null;
+let myWord = null;
+let seats = [];
+let speechHistory = [];
+let voted = false;
+let myVote = null;
+let countdownRAF = null;
+let countdownEnd = null;
+let phase = 'lobby';
+let currentRoomCode = null;  // 当前房间号
+let isRoomOwner = false;     // 是否是房主
+let currentPlayerCount = 0;  // 当前人数
+
+const $ = id => document.getElementById(id);
+
+function connect(name, roomCode) {
+  if (ws) { ws.onclose = null; try { ws.close(); } catch (e) {} ws = null; }
+  ws = new WebSocket(WS_URL);
+  ws.onopen = () => {
+    const token = localStorage.getItem('ws_token') || null;
+    const msg = {
+      type: 'join_match',
+      player_name: name,
+      client_role: 'human',
+      token
+    };
+    // 如果有房间号，添加到消息中
+    if (roomCode) {
+      msg.room_code = roomCode;
+    }
+    ws.send(JSON.stringify(msg));
+  };
+  ws.onmessage = e => {
+    let msg; try { msg = JSON.parse(e.data); } catch { return; }
+    handle(msg);
+  };
+  ws.onclose = () => {
+    if (phase !== 'over') {
+      $('lobby-status').textContent = '连接断开，3 秒后重连…';
+      setTimeout(() => { if (!ws || ws.readyState === 3) connect(name, roomCode); }, 3000);
+    }
+  };
+}
+
+function send(msg) {
+  if (ws && ws.readyState === 1) ws.send(JSON.stringify(msg));
+}
+
+function handle(msg) {
+  switch (msg.type) {
+    case 'match_queued':
+      localStorage.setItem('ws_token', msg.token);
+      // 显示房间号（如果有）
+      if (msg.room_code) {
+        currentRoomCode = msg.room_code;
+        currentPlayerCount = msg.position;
+        // 判断是否是房主（第一个进入的玩家）
+        isRoomOwner = msg.members && msg.members.length > 0 && msg.members[0].is_owner && msg.position === 1;
+
+        // 显示房间信息区域
+        $('room-info-section').classList.remove('hidden');
+        $('room-code-display').textContent = msg.room_code;
+        $('lobby-status').innerHTML = `等待中…当前 ${msg.position} 人，还需 ${msg.need} 人`;
+
+        // 如果是房主，显示控制按钮
+        if (isRoomOwner) {
+          $('owner-controls').classList.remove('hidden');
+          updateStartButton(msg.position);
+        } else {
+          $('owner-controls').classList.add('hidden');
+        }
+
+        // 显示成员列表
+        if (msg.members) {
+          renderRoomMembers(msg.members);
+        }
+      } else {
+        $('lobby-status').textContent = `匹配中…当前第 ${msg.position} 位，还需 ${msg.need} 人`;
+      }
+      break;
+    case 'room_update':
+      // 房间成员更新
+      if (msg.members) {
+        currentPlayerCount = msg.position;
+        renderRoomMembers(msg.members);
+        $('lobby-status').innerHTML = `等待中…当前 ${msg.position} 人，还需 ${msg.need} 人`;
+
+        // 更新房主的开始按钮状态
+        if (isRoomOwner) {
+          updateStartButton(msg.position);
+        }
+      }
+      break;
+    case 'error':
+      // 显示错误消息
+      toast(msg.message || '发生错误');
+      // 恢复按钮状态
+      $('name-input').disabled = false;
+      $('room-code-input').disabled = false;
+      $('create-room-btn').disabled = false;
+      $('join-room-btn').disabled = false;
+      $('confirm-join-btn').disabled = false;
+      $('lobby-status').textContent = '';
+      break;
+    case 'match_success':
+      mySeat = msg.your_seat;
+      seats = msg.seats || [];
+      $('lobby').classList.add('hidden');
+      $('game').classList.remove('hidden');
+      $('lobby-status').textContent = '';
+      renderSeats();
+      $('phase-line').textContent = '发牌中…';
+      break;
+    case 'game_start':
+      $('phase-line').textContent = `游戏开始 · 共 ${msg.total_seats} 人 · 卧底 ${msg.undercover_count} 人`;
+      break;
+    case 'deal_card':
+      myWord = msg.word;
+      // 身份隔离：前端只显示自己的词，不渲染 identity（即使收到也不暴露）
+      $('my-word').textContent = myWord;
+      break;
+    case 'round_start':
+      $('vote-panel').classList.add('hidden');
+      $('speech-panel').classList.remove('hidden');
+      speechHistory = speechHistory.filter(h => h.round !== msg.round);
+      renderHistory();
+      $('phase-line').textContent = `第 ${msg.round} 轮发言 · 顺序：${(msg.speech_order||[]).join('→')}`;
+      break;
+    case 'request_action':
+      if (msg.action_type === 'speech') enterSpeechSelf(msg);
+      else if (msg.action_type === 'vote') enterVote(msg);
+      break;
+    case 'turn_change':
+      enterSpeechOther(msg);
+      break;
+    case 'speech_broadcast':
+      speechHistory.push({ round: msg.round, seat: msg.seat, content: msg.content, status: msg.status });
+      renderHistory();
+      renderSeats();
+      break;
+    case 'speech_rejected':
+      toast(msg.message || '发言被拒绝，请重写');
+      { const btn = $('submit-speech'); const ta = $('speech-input');
+        if (btn && ta) btn.disabled = ta.value.length < MIN_CHARS || ta.value.length > MAX_CHARS; }
+      break;
+    case 'phase_change':
+      if (msg.phase === 'vote' || msg.phase === 'runoff') enterVotePhase(msg);
+      break;
+    case 'vote_ack':
+      voted = true; myVote = msg.target_seat;
+      renderVoteGrid();
+      $('vote-status').textContent = '已投票，等待其他人…';
+      break;
+    case 'vote_cast_update':
+      { const s = seats.find(s => s.seat === msg.voter_seat); if (s) s._voted = true; renderSeats(); }
+      break;
+    case 'vote_result':
+      showVoteResult(msg);
+      break;
+    case 'game_over':
+      showGameOver(msg);
+      break;
+    case 'state_sync':
+      applySync(msg);
+      break;
+    case 'pong':
+      break;
+    case 'error':
+      toast(msg.message || msg.code);
+      break;
+  }
+}
+
+// ---------- 渲染 ----------
+function renderSeats() {
+  const el = $('seats'); el.innerHTML = '';
+  seats.forEach(s => {
+    const div = document.createElement('div');
+    div.className = 'seat' + (s.seat === mySeat ? ' me' : '') + (s.alive === false ? ' dead' : '')
+                       + (s._voted ? ' voted' : '') + (s._speaking ? ' speaking' : '');
+    div.innerHTML = `<div class="no">${s.seat}号</div><div class="name">${s.name}</div>`
+                  + (s.is_ai ? '<div class="aibadge">AI</div>' : '');
+    el.appendChild(div);
+  });
+}
+
+function renderHistory() {
+  const el = $('history'); el.innerHTML = '';
+  if (!speechHistory.length) { el.innerHTML = '<div class="status-line">（暂无发言）</div>'; return; }
+  let lastRound = -1;
+  speechHistory.forEach(h => {
+    if (h.round !== lastRound) {
+      const tag = document.createElement('div'); tag.className = 'round-tag'; tag.textContent = `—— 第 ${h.round} 轮 ——`;
+      el.appendChild(tag); lastRound = h.round;
+    }
+    const row = document.createElement('div');
+    row.className = 'row' + (h.status === 'TIMEOUT' ? ' timeout' : '');
+    const name = (seats.find(s => s.seat === h.seat) || {}).name || (h.seat + '号');
+    const content = h.status === 'TIMEOUT' ? '（超时未发言）' : h.content;
+    row.innerHTML = `<span class="who">${h.seat}号 ${name}：</span>${escapeHtml(content)}`;
+    el.appendChild(row);
+  });
+  el.scrollTop = el.scrollHeight;
+}
+
+function escapeHtml(s) { return (s||'').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+
+// ---------- 发言阶段 ----------
+function enterSpeechSelf(msg) {
+  phase = 'speech_self';
+  $('phase-line').textContent = `第 ${msg.round} 轮 · 轮到你发言`;
+  markSpeaking(msg.current_seat);
+  const area = $('speech-area');
+  area.innerHTML = `
+    <textarea id="speech-input" maxlength="${MAX_CHARS}" placeholder="描述你的词（${MIN_CHARS}~${MAX_CHARS} 字，不能直接说出词）"></textarea>
+    <div class="bar">
+      <span class="count" id="char-count">0 / ${MAX_CHARS}</span>
+      <div class="ring-wrap" id="ring-wrap"></div>
+    </div>
+    <div style="margin-top:10px;"><button id="submit-speech" disabled>发送发言</button></div>`;
+  const ta = $('speech-input');
+  const btn = $('submit-speech');
+  ta.oninput = () => {
+    const n = ta.value.length;
+    const cc = $('char-count');
+    cc.textContent = `${n} / ${MAX_CHARS}`;
+    cc.className = 'count' + (n < MIN_CHARS || n > MAX_CHARS ? ' bad' : ' ok');
+    btn.disabled = n < MIN_CHARS || n > MAX_CHARS;
+  };
+  btn.onclick = () => { send({ type: 'submit_speech', content: ta.value }); btn.disabled = true; };
+  startCountdown(msg.deadline_ts, msg.duration_ms);
+  ta.focus();
+}
+
+function enterSpeechOther(msg) {
+  phase = 'speech_other';
+  const name = (seats.find(s => s.seat === msg.current_seat) || {}).name || (msg.current_seat + '号');
+  $('phase-line').textContent = `第 ${msg.round} 轮 · 等待 ${msg.current_seat}号 ${name} 发言`;
+  markSpeaking(msg.current_seat);
+  $('speech-area').innerHTML = `<div class="waiter">⏳ 等待 ${name} 发言…</div><div class="ring-wrap" id="ring-wrap"></div>`;
+  startCountdown(msg.deadline_ts, msg.duration_ms);
+}
+
+function markSpeaking(seat) {
+  seats.forEach(s => s._speaking = (s.seat === seat));
+  renderSeats();
+}
+
+// ---------- 投票阶段 ----------
+function enterVotePhase(msg) {
+  phase = msg.is_runoff ? 'runoff' : 'vote';
+  $('history').classList.add('frozen');
+  $('speech-panel').classList.add('hidden');
+  $('vote-panel').classList.remove('hidden');
+  voted = false; myVote = null;
+  $('vote-title').textContent = msg.is_runoff ? '二次投票（仅平票者）' : '投票淘汰';
+  $('vote-status').textContent = msg.is_runoff ? `平票者：${(msg.tie_candidates||[]).join(', ')}号` : '点击你怀疑的卧底';
+}
+
+function enterVote(msg) {
+  if (phase !== 'vote' && phase !== 'runoff') enterVotePhase({ is_runoff: false });
+  const grid = $('vote-grid'); grid.innerHTML = '';
+  (msg.candidates || []).forEach(c => {
+    const card = document.createElement('div');
+    card.className = 'vote-card';
+    card.dataset.seat = c.seat;
+    card.innerHTML = `<div class="no">${c.seat}号</div><div class="name">${c.name}</div>`;
+    card.onclick = () => {
+      if (voted || c.seat === mySeat) return;
+      send({ type: 'submit_vote', target_seat: c.seat });
+    };
+    if (c.seat === mySeat) card.classList.add('disabled');
+    grid.appendChild(card);
+  });
+  startCountdown(msg.deadline_ts, msg.duration_ms);
+}
+
+function renderVoteGrid() {
+  document.querySelectorAll('.vote-card').forEach(card => {
+    const seat = parseInt(card.dataset.seat);
+    if (voted) {
+      card.classList.add('locked');
+      if (seat === myVote) card.classList.add('voted');
+    }
+  });
+}
+
+function showVoteResult(msg) {
+  stopCountdown();
+  const elName = (seats.find(s => s.seat === msg.eliminated_seat) || {}).name;
+  let txt = '';
+  if (msg.eliminated_seat == null) {
+    txt = msg.is_tie ? `平票！无人出局（连续平票 ${msg.tied_seats.length} 人）` : '全弃权，无人出局';
+  } else {
+    txt = `${msg.eliminated_seat}号 ${elName||''} 被淘汰 —— ${msg.eliminated_is_undercover ? '🔪 卧底！' : '😢 平民'}（词：${msg.eliminated_word}）`;
+  }
+  $('vote-status').innerHTML = txt + `<div class="tally">计票：${(msg.tally||[]).map(t => `${t.seat}号${t.count}票`).join('，')}${msg.abstain ? '，弃权' + msg.abstain : ''}</div>`;
+  // 更新存活
+  if (msg.eliminated_seat != null) {
+    const s = seats.find(s => s.seat === msg.eliminated_seat); if (s) s.alive = false;
+  }
+  seats.forEach(s => s._voted = false);
+  renderSeats();
+  $('history').classList.remove('frozen');
+}
+
+// ---------- 终局 ----------
+function showGameOver(msg) {
+  phase = 'over';
+  stopCountdown();
+  $('winner-text').textContent = msg.winner === 'civilians' ? '🎉 平民胜利！' : '🔪 卧底胜利！';
+  $('winner-text').className = 'winner ' + msg.winner;
+  const rev = $('reveal'); rev.innerHTML = '<h2>全员身份</h2>';
+  Object.keys(msg.words).sort((a,b)=>a-b).forEach(seat => {
+    const isUc = msg.identities[seat];
+    const name = (seats.find(s => s.seat == seat) || {}).name || '';
+    rev.innerHTML += `<div class="r"><span class="${isUc?'uc':''}">${seat}号 ${name}</span> —— ${isUc?'卧底':'平民'}（词：${msg.words[seat]}）</div>`;
+  });
+  $('over-modal').classList.remove('hidden');
+}
+
+// ---------- 重连快照 ----------
+function applySync(msg) {
+  mySeat = msg.your_seat; myWord = msg.your_word;
+  seats = msg.seats || []; speechHistory = msg.speech_history || [];
+  $('lobby').classList.add('hidden'); $('game').classList.remove('hidden');
+  $('my-word').textContent = myWord || '—';
+  renderSeats(); renderHistory();
+  if (msg.ended) { phase = 'over'; return; }
+  if (msg.phase === 'speech') {
+    const dl = msg.deadline_ts || (Date.now() + 20000);
+    const dur = msg.duration_ms || 20000;
+    if (msg.current_seat === mySeat) enterSpeechSelf({ round: msg.round, current_seat: msg.current_seat, deadline_ts: dl, duration_ms: dur });
+    else enterSpeechOther({ round: msg.round, current_seat: msg.current_seat, speaker_name: '', deadline_ts: dl, duration_ms: dur });
+  } else if (msg.phase === 'vote' || msg.phase === 'runoff') {
+    enterVotePhase({ is_runoff: msg.is_runoff, tie_candidates: msg.tie_candidates });
+    if (msg.candidates) enterVote({ candidates: msg.candidates, deadline_ts: msg.deadline_ts, duration_ms: msg.duration_ms });
+    if (msg.voted) { voted = true; myVote = (msg.my_vote != null ? msg.my_vote : null); renderVoteGrid(); }
+    $('vote-status').textContent = msg.voted ? '已投票，等待其他人…' : '点击你怀疑的卧底';
+  }
+}
+
+// ---------- 倒计时环 ----------
+function startCountdown(deadlineTs, durationMs) {
+  stopCountdown();
+  countdownEnd = deadlineTs;
+  const wrap = $('ring-wrap');
+  if (!wrap) return;
+  wrap.innerHTML = `
+    <svg class="ring" viewBox="0 0 36 36">
+      <circle class="bg" cx="18" cy="18" r="15"></circle>
+      <circle class="fg" id="ring-fg" cx="18" cy="18" r="15" stroke-dasharray="94.2" stroke-dashoffset="0" transform="rotate(-90 18 18)"></circle>
+    </svg><span class="num" id="ring-num">--</span>`;
+  const total = durationMs || 30000; // 环形比例基准（由服务端 duration_ms 给出）
+  const tick = () => {
+    const remain = Math.max(0, countdownEnd - Date.now());
+    const ratio = Math.min(1, remain / total);
+    const fg = $('ring-fg');
+    if (fg) fg.style.strokeDashoffset = (94.2 * (1 - ratio)).toFixed(1);
+    const num = $('ring-num'); if (num) num.textContent = Math.ceil(remain / 1000) + 's';
+    if (remain <= 0) { stopCountdown(); return; }
+    countdownRAF = requestAnimationFrame(tick);
+  };
+  tick();
+}
+function stopCountdown() { if (countdownRAF) cancelAnimationFrame(countdownRAF); countdownRAF = null; }
+
+// ---------- 杂项 ----------
+let toastTimer = null;
+function toast(text) {
+  const t = $('toast'); t.textContent = text; t.classList.add('show');
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('show'), 2600);
+}
+
+// ---------- 房间成员显示 ----------
+function renderRoomMembers(members) {
+  const section = $('room-members-section');
+  const container = $('room-members');
+
+  if (!members || members.length === 0) {
+    section.classList.add('hidden');
+    return;
+  }
+
+  section.classList.remove('hidden');
+  container.innerHTML = '';
+
+  members.forEach((member, index) => {
+    const card = document.createElement('div');
+    card.className = 'member-card' + (member.is_owner ? ' owner' : '');
+
+    const icon = document.createElement('div');
+    icon.className = 'icon';
+    icon.textContent = member.name.substring(0, 1).toUpperCase();
+
+    const info = document.createElement('div');
+    info.className = 'info';
+
+    const name = document.createElement('div');
+    name.className = 'name';
+    name.textContent = member.name;
+
+    const role = document.createElement('div');
+    role.className = 'role';
+    if (member.is_owner) {
+      role.textContent = '👑 房主';
+    } else {
+      role.textContent = '👤 成员';
+    }
+
+    info.appendChild(name);
+    info.appendChild(role);
+    card.appendChild(icon);
+    card.appendChild(info);
+    container.appendChild(card);
+  });
+}
+
+// ---------- 房间操作功能 ----------
+function updateStartButton(playerCount) {
+  const btn = $('start-game-btn');
+  if (!btn) return;
+
+  if (playerCount >= 3) {
+    btn.disabled = false;
+    btn.textContent = `🚀 立即开始游戏 (${playerCount}人)`;
+  } else {
+    btn.disabled = true;
+    btn.textContent = `🚀 立即开始游戏 (至少需要3人)`;
+  }
+}
+
+function copyRoomCode() {
+  if (!currentRoomCode) {
+    toast('没有房间号');
+    return;
+  }
+
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(currentRoomCode).then(() => {
+      toast('✅ 房间号已复制: ' + currentRoomCode);
+    }).catch(() => {
+      toast('❌ 复制失败，请手动复制');
+    });
+  } else {
+    // 降级方案
+    const input = document.createElement('input');
+    input.value = currentRoomCode;
+    document.body.appendChild(input);
+    input.select();
+    try {
+      document.execCommand('copy');
+      toast('✅ 房间号已复制: ' + currentRoomCode);
+    } catch (e) {
+      toast('❌ 复制失败，请手动复制');
+    }
+    document.body.removeChild(input);
+  }
+}
+
+function copyRoomLink() {
+  if (!currentRoomCode) {
+    toast('没有房间号');
+    return;
+  }
+
+  const link = `${location.origin}${location.pathname}?room=${currentRoomCode}`;
+
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(link).then(() => {
+      toast('✅ 分享链接已复制');
+    }).catch(() => {
+      toast('❌ 复制失败');
+    });
+  } else {
+    // 降级方案
+    const input = document.createElement('input');
+    input.value = link;
+    document.body.appendChild(input);
+    input.select();
+    try {
+      document.execCommand('copy');
+      toast('✅ 分享链接已复制');
+    } catch (e) {
+      toast('❌ 复制失败');
+    }
+    document.body.removeChild(input);
+  }
+}
+
+function startGameNow() {
+  if (currentPlayerCount < 3) {
+    toast('至少需要3名玩家才能开始游戏');
+    return;
+  }
+
+  if (!isRoomOwner) {
+    toast('只有房主可以开始游戏');
+    return;
+  }
+
+  // 发送立即开始请求
+  send({ type: 'start_game_now', room_code: currentRoomCode });
+  toast('正在启动游戏...');
+}
+
+// ---------- 入口 ----------
+// URL参数自动加入
+const urlParams = new URLSearchParams(window.location.search);
+const urlRoomCode = urlParams.get('room');
+if (urlRoomCode && /^\d{4}$/.test(urlRoomCode)) {
+  // 自动填充房间号并显示输入区域
+  $('room-code-input').value = urlRoomCode;
+  $('room-code-section').classList.remove('hidden');
+  toast('检测到房间号: ' + urlRoomCode);
+}
+
+// 复制房间号
+$('copy-room-code-btn').onclick = copyRoomCode;
+
+// 复制分享链接
+$('copy-link-btn').onclick = copyRoomLink;
+
+// 房主立即开始
+$('start-game-btn').onclick = startGameNow;
+
+// 开房间
+$('create-room-btn').onclick = () => {
+  const name = ($('name-input').value || '').trim() || '玩家' + Math.floor(Math.random() * 1000);
+  $('name-input').disabled = true;
+  $('create-room-btn').disabled = true;
+  $('join-room-btn').disabled = true;
+  $('lobby-status').textContent = '创建房间中…';
+  connect(name);
+};
+
+// 点击加入房间按钮
+$('join-room-btn').onclick = () => {
+  $('room-code-section').classList.remove('hidden');
+  $('room-code-input').focus();
+};
+
+// 确认加入房间
+$('confirm-join-btn').onclick = () => {
+  const name = ($('name-input').value || '').trim() || '玩家' + Math.floor(Math.random() * 1000);
+  const roomCode = ($('room-code-input').value || '').trim();
+
+  if (!roomCode || roomCode.length !== 4 || !/^\d{4}$/.test(roomCode)) {
+    toast('请输入4位数字房间号');
+    return;
+  }
+
+  $('name-input').disabled = true;
+  $('room-code-input').disabled = true;
+  $('create-room-btn').disabled = true;
+  $('join-room-btn').disabled = true;
+  $('confirm-join-btn').disabled = true;
+  $('lobby-status').textContent = `加入房间 ${roomCode} 中…`;
+  connect(name, roomCode);
+};
+
+// 回车快捷键
+$('name-input').addEventListener('keydown', e => {
+  if (e.key === 'Enter') $('create-room-btn').click();
+});
+$('room-code-input').addEventListener('keydown', e => {
+  if (e.key === 'Enter') $('confirm-join-btn').click();
+});
+
+$('replay-btn').onclick = () => {
+  $('over-modal').classList.add('hidden');
+  $('game').classList.add('hidden');
+  $('lobby').classList.remove('hidden');
+  $('name-input').disabled = false;
+  $('room-code-input').disabled = false;
+  $('room-code-input').value = '';
+  $('create-room-btn').disabled = false;
+  $('join-room-btn').disabled = false;
+  $('confirm-join-btn').disabled = false;
+  $('room-code-section').classList.add('hidden');
+  $('room-members-section').classList.add('hidden');  // 隐藏房间成员
+  $('room-info-section').classList.add('hidden');     // 隐藏房间信息
+  $('owner-controls').classList.add('hidden');        // 隐藏房主控制
+  currentRoomCode = null;
+  isRoomOwner = false;
+  currentPlayerCount = 0;
+  phase = 'lobby'; seats = []; speechHistory = [];
+  localStorage.removeItem('ws_token');
+};
+</script>
+</body>
+</html>

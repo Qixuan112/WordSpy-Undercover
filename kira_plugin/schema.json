@@ -1,0 +1,77 @@
+{
+  "server_url": {
+    "name": "Game Server URL",
+    "type": "string",
+    "default": "ws://127.0.0.1:18000/ws",
+    "hint": "WebSocket address of the Undercover game server (e.g. ws://127.0.0.1:18000/ws)",
+    "locales": { "zh": { "name": "游戏服务器地址", "hint": "词语卧底游戏服务器的 WebSocket 地址" } }
+  },
+  "access_token": {
+    "name": "Access Token",
+    "type": "sensitive",
+    "default": "",
+    "hint": "Optional auth token sent on register (leave empty for open matches)",
+    "locales": { "zh": { "name": "访问令牌", "hint": "注册时携带的鉴权令牌（开放匹配可留空）" } }
+  },
+  "player_name": {
+    "name": "AI Player Name",
+    "type": "string",
+    "default": "Kira",
+    "hint": "Display name of the AI player",
+    "locales": { "zh": { "name": "AI 玩家昵称", "hint": "AI 玩家的显示昵称" } }
+  },
+  "speech_min_length": {
+    "name": "Speech Min Length",
+    "type": "integer",
+    "default": 10,
+    "min": 1,
+    "hint": "Minimum characters for a speech (must match the server)",
+    "locales": { "zh": { "name": "发言最小字数", "hint": "发言最少字数，须与服务器一致" } }
+  },
+  "speech_max_length": {
+    "name": "Speech Max Length",
+    "type": "integer",
+    "default": 40,
+    "min": 1,
+    "hint": "Truncate speech to this many characters (V8.0 requires 40)",
+    "locales": { "zh": { "name": "发言最大字数", "hint": "发言截断字数（V8.0 要求 40）" } }
+  },
+  "llm_timeout": {
+    "name": "LLM Timeout (s)",
+    "type": "integer",
+    "default": 40,
+    "min": 1,
+    "hint": "Per-call LLM timeout; must be less than the game's speech/vote deadline (speech=60s, vote=50s). 框架/推理模型较慢，默认 40s 留余量。",
+    "locales": { "zh": { "name": "LLM 超时秒数", "hint": "单次 LLM 调用超时，须小于游戏发言(30s)/投票(20s)时限" } }
+  },
+  "reconnect_interval": {
+    "name": "Reconnect Interval (s)",
+    "type": "integer",
+    "default": 5,
+    "min": 1,
+    "hint": "Wait between reconnection attempts",
+    "locales": { "zh": { "name": "重连间隔秒数", "hint": "断线重连等待秒数" } }
+  },
+  "model_uuid": {
+    "name": "LLM Model",
+    "type": "model_select",
+    "model_type": "llm",
+    "default": null,
+    "hint": "Leave empty to use the global default LLM",
+    "locales": { "zh": { "name": "LLM 模型", "hint": "留空则使用全局默认 LLM" } }
+  },
+  "persona_civilian": {
+    "name": "Civilian Persona Prompt",
+    "type": "markdown",
+    "default": "你是一名普通平民玩家。用生活化、自然的口吻描述自己的词语，便于同类平民相认。不要堆砌修饰，不要直接说出词语本身，控制在限定字数内。",
+    "hint": "Persona used when the AI is a civilian",
+    "locales": { "zh": { "name": "平民人格提示词", "hint": "AI 作为平民时的人格/策略提示词" } }
+  },
+  "persona_undercover": {
+    "name": "Undercover Persona Prompt",
+    "type": "markdown",
+    "default": "你是卧底。仔细听其他人发言，模仿平民的生活化语气给出模糊但合理的描述，不要暴露你和别人拿到的词不同，也不要直接说出你自己的词。控制在限定字数内。",
+    "hint": "Persona used when the AI is the undercover",
+    "locales": { "zh": { "name": "卧底人格提示词", "hint": "AI 作为卧底时的人格/策略提示词" } }
+  }
+}
